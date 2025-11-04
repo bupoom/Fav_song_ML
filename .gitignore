@@ -180,9 +180,7 @@ cython_debug/
 .cursorignore
 .cursorindexingignore
 
-cleaned_data
-cleaned_test_set
-metadata
-Test_submission
-Train_submission
-
+audio_data
+audio_test_data
+testset_url.csv
+urls_input.csv
