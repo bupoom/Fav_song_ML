@@ -1,55 +1,82 @@
 # Fav_song_ML
-seperate song that i like and i don't ML
 
-FAVORITE SONG TESTER
-ที่มาและความสำคัญ
-ในทุกวันนั้นผมต้องการจะหาเพลงใหม่ๆอยู่เสมอ แต่เนื่องด้วยเวลาที่ไม่เพียงพอและความเหนื่อยล้าจากการเรียน ทำให้ไม่มีเวลามากพอจะเข้าไปฟังเพลงใดๆใน youtube music , spotify หรือ platform อื่นๆ
-ดังนั้นผมจึงอยากที่จะทำ model ML ที่ช่วยหาเพลงที่ใช่ จากลักษณะเพลงที่ผมได้ทำเป็น DATASET และนำไปให้มัน Train (แต่ไม่ได้นำขึ้น GIT HUB เนื่องจากไม่แน่ใจเรื่องลิขสิทธิ์) ทำให้ MODEL นี้น่าจะเป็นประโยชน์อย่างมากกับผู้ที่อยากจะหาเพลงใหม่ๆแต่ไม่มีเวลามากพอที่จะมานั่งฟังทุกเพลง
- 	ซึ่งเหตุผลที่ต้องใช้ CNN ที่ใช้ MFCC นั้นเนื่องจาก เพลงเป็นข้อมูลหลากมิติที่ไม่ตายตัวและแยกประเภทได้ยาก ไม่สามารถนำ model เช่น logistic Regression หรือ binary Classification มาจำแนกประเภทว่าชอบหรือจะไม่ชอบได้
+A small deep learning project that tries to guess **whether I will like a song**, just by listening to it.
 
-รูปแบบและคำอธิบาย Model
-Model ที่ออกแบบนั้นนำไปมีฐานคือ technique การ Transform Signal แบบนึงที่เรียกว่า MFCC (Mel-frequency cepstral coefficients) ดยจะเก็บคุณลักษณะของเสียงจาก File โประเภท Wav แล้วแปลงเสียงให้อยู่ในรูปของแกนเวลาและความถี่โดยไม่เหมือนกับ Wavelet เนื่องจากใช้  Mel scale ในการเพิ่มความสำคัญที่ความถี่ต่าง ซึ่งคล้ายกับได้ยินของมนุษย์โดยเน้นย่านความถี่ต่ำมากกว่า ซึ่งโดยทั่วไปใช้ในงานการรู้จำเสียงพูดอัตโนมัติอยู่แล้ว
+I always want new music but rarely have time to go through YouTube Music or Spotify. So I trained a model on songs I like and songs I do not, and asked it to sort new songs for me.
 
+> **Status: a learning project.** The model is right a little more than half the time (see [Results](#results)), so it is not good enough to trust yet.
 
-(ภาพที่ได้จากเพลงมที่อยู่ใน dataset ซึ่งทำ MFCC ด้วย Library librosa)
+## How it works
 
+```
+YouTube link  ->  20-second WAV clip  ->  MFCC "picture" of the sound  ->  small CNN  ->  like / dislike
+```
 
-จากการทำ MFCC ก็นำเข้าไปใน Convolution function เพื่อ Extract Feature ที่สำคัญ เข้า Batch Normalization ทำให้ model เสถียรไม่ Overfit จนเกินไปและใช้ ReLu เพื่อสร้างความ Non-linearity ทำซ้ำอีก 2 ครั้ง และนำเข้า adaptive Averagepool2d เพื่อลดการประมวลผลในชั้นถัดไปหรือ Fully connected layer  และทำ softmax เพื่อทำให้ output เป็นคำตอบความน่าจะเป็นของทั้งสองคลาสว่าชอบหรือไม่
- 
-อธิบายส่วนของโค้ด  https://github.com/bupoom/Fav_song_ML
-Download Dataset and Clean dataset 
-ส่วนแรกคือ ML_DownloadAndCleaning.py  คือส่วนที่ใช้ Library เช่น yt_dlp, Librosa 
-,soundfile ในการ Dowload File จาก URL csv ที่ชื่อ testset_url.csv และ urls_input.csv ตัวอย่างเช่น
-	
-URL
-Class
-https://www.youtube.com/watch?v=dQw4w9WgXcQ
-like
-https://www.youtube.com/watch?v=StyPweNWff8
-dislike
+1. **Download and clean.** Each song link is downloaded with yt-dlp and cut to a 20-second clip at a 24 kHz sample rate. Shorter clips keep training fast and skip long intros.
+2. **MFCC.** Each clip becomes an MFCC (Mel-frequency cepstral coefficients), which turns sound into a time-by-frequency picture. It uses the Mel scale, which is closer to how humans hear and is common in speech recognition. This project uses 40 coefficients.
+3. **CNN.** A convolutional neural network looks at that picture and outputs the chance of "like" and "dislike".
 
+### Model
 
-ซึ่งจะทำการดึง URL จากไฟล์ CSV และนำไปทำเป็นเป็น wav ไฟล์และทำการ Dowsampling ด้วยการลด Sample Rate เพื่อลดการคำนวนลง เนื่องจากเป็น Project ระยะเวลาสั้นทำให้ขนาด Sample size เหลือเพียง 24000  (ยิ่ง ขนาด Sampling Rate สูง model ยิ่งหา Feature สำคัญได้เยอะขึ้น) และตัดให้เหลือ Duration เพียงเพื่อไม่ให้ Model สนใจส่วนที่ไม่จำเป็นเช่น introduction หรือช่วงที่เป็น ช่วง Airtime
-Modeling and Training model
-ML_Modelingandtraining.py ทำหน้าที่สร้าง Dataset เพื่อให้สะดวกต่อการเรียกใช้สร้างClass model CNN และ Train models ตาม Archetecture ที่ได้กล่าวไปข้างต้นซึ่งมี การตั้ง
-ค่าการ Train ดังนี้  
-Loss Function => CrossEntropyLoss() ของ Torch.nn ซึ่งเหมาะมากๆกับงาน CNN ที่เป็น 2D 
-Optimizer => optim.Adam() ซึ่งทำให้ model เรียนรู้เร็วและเสถียร
-Learning Rate => 0.001 ซึ่งไม่ช้าไปและเร็วไปสำหรับ optim.Adam
-	และ save Model เพื่อนำไป Testing
+| Step | Details |
+|---|---|
+| 3 convolution blocks | 16, 32 and 64 filters (3x3), each followed by Batch Normalization and ReLU |
+| Pooling | Adaptive average pooling to 10x10 |
+| Classifier | Linear layer (128 units), then a final layer with 2 outputs and softmax |
+| Loss / optimizer | CrossEntropyLoss, Adam, learning rate 0.001 |
+| Training | Batch size 16, 15 epochs |
 
-Model Testing
-ML_testing.py test Model จะโหลดไฟล์เสียง .wav ในโฟลเดอร์ audio_test_data แล้วแปลงเป็น MFCC ด้วย librosa (ลด sample rate เหลือ 24 kHz และจำกัดเวลา 20 วินาที) เพื่อสกัดคุณลักษณะสำคัญของเสียงดนตรี ข้อมูล MFCC ถูกปรับรูปให้เข้ากับอินพุตของ CNN ก่อนส่งเข้าทำนาย ผลลัพธ์ที่ได้ถูกเทียบกับคลาสจริงเพื่อคำนวณ accuracy พร้อมบันทึกผลทั้งหมดลงใน DataFrame โดยระบุชื่อไฟล์ คลาสจริง คลาสที่ทำนาย และสถานะ (Correct/Incorrect/Error) สุดท้ายสรุปสถิติความแม่นยำของโมเดลเพื่อประเมินประสิทธิภาพในการจำแนกเสียงเพลง. 
-DATASET
-Dataset ผมได้ทำขึ้มาเองจากเพลงที่ผมชอบ 40 และใช้สุ่ม เพลงอื่นๆที่ไม่ได้ชอบมาอีก 100 เพลงซึ่งทั้งหมดอยู่ในไฟล์ CSV ที่ชื่อว่า urls_input.csv และ testset_url.csv ซึ่งมีข้อมูล  testset อยู่ ทั้งหมด 15 เพลง
-EVALUATE
-	ตัวโค้ดจะอยู่ใน File analyst.py (github) ซึ่งจะแสดงผลกราฟ Loss ระหว่างการเทรน และ แสดง Metric (Accuracy, Precision, Recall) หลังการทดสอบโดยจะรวมไว้ในโค้ดเดียวกัน
+## Dataset
 
+I made the dataset myself:
 
-กราฟ Loss ที่เห็นนั้นมีคือการที่ model ได้รับการ Train 15 Epoch ซึ่งจะเห็นได้ว่าที่ Loss ลดลง ยกเว้น Epoch และ ที่ 2 และ 12 เกิดจากการที่ใช้ Batch Randomness ในการกระจายตัว Weight Model
+- **40** songs I like
+- **100** random songs I did not pick as favorites
+- **15** songs kept aside for testing
 
-Accuracy : 0.5714 		Precision: 0.6250		Recall   : 0.6250
-Accuracy มีค่าที่ต่ำ แสดงว่าโมเดลยังทำนายผิดพลาดค่อนข้างมาก ซึ่งอาจเกิดจากหลายสาเหตุ เช่น ขนาดของ Dataset ที่ใช้ในการฝึกมีน้อยเกินไป ทำให้โมเดลเรียนรู้ pattern ได้ไม่ครอบคลุม หรือโครงสร้างของโมเดล (Model Architecture) ยังไม่ซับซ้อนเพียงพอในการจับลักษณะเฉพาะของข้อมูลเสียงได้ดี อย่างไรก็ตาม ค่า Precision และ Recall ที่สูงกว่า Accuracy เล็กน้อย แสดงให้เห็นว่าโมเดลยังสามารถจำแนกคลาสบวก (Positive Class) ได้พอสมควร กล่าวคือ มีแนวโน้มที่จะทำนายคลาสเป้าหมายได้แม่นยำในบางกรณี แม้โดยรวมยังต้องปรับปรุงประสิทธิภาพเพิ่มเติม เช่น การเพิ่มจำนวนข้อมูลฝึก การปรับพารามิเตอร์ (Hyperparameter Tuning) หรือปรับโครงสร้างโมเดลให้เหมาะสมยิ่งขึ้น
+The song list is a CSV with two columns, `URL` and `Class` (`like` or `dislike`). The CSV files and audio are **not in this repo**, because I am not sure about copyright.
 
-อ้างอิง
-	บทความการใช้งาน MFCC และ Performance ที่ได้ : Logan, B. (2000). Mel Frequency Cepstral Coefficients for music modeling. Proceedings of the International Symposium on Music Information Retrieval (ISMIR), 1–11.
+## Results
+
+Measured on the test songs:
+
+| Metric | Score |
+|---|---|
+| Accuracy | 0.5714 |
+| Precision | 0.6250 |
+| Recall | 0.6250 |
+
+The training loss mostly goes down over 15 epochs, with small bumps caused by random batches.
+
+Accuracy is low. Likely reasons are a small dataset and a simple model. Things to try next: more songs, tuning hyperparameters and a deeper network.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `ML_DownloadAndCleaning.py` | Downloads songs from a CSV of links and saves 20-second WAV clips plus a `dataset.csv` |
+| `ML_Modelingandtraining.py` | Builds the dataset, defines the CNN, trains it and saves `fav_song_cnn.pth` |
+| `ML_testing.py` | Loads the saved model, predicts on test clips and prints the results |
+| `analyst.py` | Draws the MFCC picture and training loss graph, and computes accuracy, precision and recall |
+| `fav_song_cnn.pth` | The trained model weights |
+
+## Try it yourself
+
+```bash
+pip install yt-dlp librosa soundfile numpy pandas torch scikit-learn matplotlib
+```
+
+yt-dlp also needs [ffmpeg](https://ffmpeg.org/download.html) installed to extract audio.
+
+1. Make a CSV of song links with the columns `URL` and `Class` (`like` / `dislike`).
+2. Run `ML_DownloadAndCleaning.py` to create the WAV clips and `dataset.csv`.
+3. Run `ML_Modelingandtraining.py` to train and save the model.
+4. Run `ML_testing.py` on a separate set of test clips.
+
+The scripts currently use Windows paths such as `D:\main\Fav_song_ML\audio_data`. Change `WAV_FOLDER`, `MODEL_PATH` and `TEST_WAV_FOLDER` at the top of the files to match your machine. In `ML_DownloadAndCleaning.py`, switch between the training set and test set by changing `OUTPUT_DIR` and `INPUT_CSV_FILE`.
+
+## Reference
+
+Logan, B. (2000). *Mel Frequency Cepstral Coefficients for music modeling.* Proceedings of the International Symposium on Music Information Retrieval (ISMIR), 1-11.
+
+Further reading: [librosa MFCC](https://librosa.org/doc/latest/generated/librosa.feature.mfcc.html), [PyTorch tutorials](https://pytorch.org/tutorials/)
